@@ -28,6 +28,7 @@
   --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{min-height:100dvh;display:flex;flex-direction:column}
 body{background:var(--paper);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
@@ -83,6 +84,21 @@ a{color:var(--accent)}
 @keyframes pulse{50%{opacity:.3}}
 .backupsec summary{list-style:revert}
 .ochip.big{min-height:44px;padding:0 18px;font-size:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--paper-2)}
+.seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:600;cursor:pointer;color:var(--ink-2)}
+.stage .seg button svg{width:18px;height:18px;display:inline-block}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.form.home-mode .only-trip,.form:not(.home-mode) .only-home{display:none}
+.check{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;font-weight:500;cursor:pointer}
+.check input{width:20px;height:20px;margin:0}
+.field input:disabled{background:var(--paper-2);color:var(--ink-2)}
+.homebadge{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;font:600 13px Inter,sans-serif;padding:4px 10px;border-radius:999px;background:var(--paper-2);color:var(--ink);margin-left:6px}
+.stage .homebadge svg{width:15px;height:15px;display:inline-block}
+.pin .house{fill:#fff;stroke:none;pointer-events:none}
+.hk-home{grid-column:1 / -1;display:flex;align-items:center;gap:5px;color:var(--ink-2);font-size:11px;border-top:1px solid var(--line);padding-top:5px;margin-top:2px}
+.stage .heatlegend .hk-home svg{width:13px;height:13px;display:inline-block;flex:none}
+.thumb svg{width:24px;height:24px}
+#homesWrap .btn svg{width:18px;height:18px}
 .pickhint{align-self:center;font-size:13px;font-weight:600;color:var(--c);margin-left:4px}
 .heatlegend{position:absolute;left:12px;top:12px;z-index:3;display:grid;grid-template-columns:auto 96px;gap:5px 10px;align-items:center;
   background:rgba(255,253,248,.92);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:12px;color:var(--ink);box-shadow:var(--shadow)}
@@ -249,9 +265,12 @@ a{color:var(--accent)}
 .modal .mh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .modal .mh h2{margin:0;font-size:20px;flex:1}
 .picker{display:grid;grid-template-columns:320px 1fr;min-height:0;flex:1}
-.picker .side{padding:14px;border-right:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;gap:12px}
+.picker .side{padding:14px;border-right:1px solid var(--line);overflow:visible;display:flex;flex-direction:column;gap:12px;position:relative;z-index:5}
 .picker .mapwrap{position:relative;min-height:420px;background:var(--ocean);overflow:hidden}
-.results{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
+.pksearch{position:relative;z-index:50}
+.picker .mapwrap svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.results{list-style:none;margin:0;padding:4px;display:flex;flex-direction:column;gap:2px;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(20,26,28,.22);max-height:min(330px,52dvh);overflow:auto;-webkit-overflow-scrolling:touch}
+.results[hidden]{display:none}
 .results button{width:100%;text-align:left;padding:9px 10px;border:0;border-radius:10px;background:transparent;cursor:pointer}
 .results button:hover,.results button.sel{background:var(--paper-2)}
 .results small{color:var(--ink-2);display:block;font-size:12px}
@@ -286,13 +305,12 @@ a{color:var(--accent)}
   .modal .box[style*="height:auto"]{border-radius:18px;max-height:calc(100dvh - 24px)}
   .modal.confirm .box{height:auto;border-radius:18px}
   .picker{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-  .picker .side{border-right:0;border-bottom:1px solid var(--line);max-height:42dvh}
+  .picker .side{border-right:0;border-bottom:1px solid var(--line)}
   .picker .mapwrap{min-height:260px}
   .routemap{height:300px}
   .heatlegend{grid-template-columns:auto 60px;gap:3px 8px;padding:6px 9px;font-size:11px;left:8px;top:8px}
   .hk-scale{font-size:10px}
   .ownerbar{padding-bottom:8px}
-  .results{max-height:none}
   .btn .lbl-long{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -334,6 +352,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
 function toast(msg, ms = 2600){ const t = document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 const ICON = {
   search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  house:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
   pin:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   left:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
   right:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
@@ -432,6 +451,7 @@ async function loadCities(){
   return G.cities;
 }
 const US_POSTAL = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',PR:'Puerto Rico'};
+
 
 /* ================= storage =================
    Everything lives in this browser's IndexedDB: trip records in "trips",
@@ -804,6 +824,8 @@ const Owners = {
   filtering(){ return this.buckets().some(b => this.hidden.has(b)); },
 };
 const tint = (c, k) => d3.interpolateRgb(c, '#ffffff')(k);
+/** a small house drawn inside a pin of radius r */
+const housePath = r => { const u = r / 7; return `M${-4*u},${0.6*u}L0,${-3.6*u}L${4*u},${0.6*u}V${3.8*u}H${-4*u}Z`; };
 /** Heat-map color: the hue says who has been there, the shade says how many trips (1 … 5+). */
 const HEAT_STEPS = 5;
 function heatColor(hue, count, muted){
@@ -813,13 +835,13 @@ function heatColor(hue, count, muted){
 }
 /** Fill for a place key ('c-040', 's-49'), or null if no shown trips went there. */
 function paintPlace(key, muted){
-  const trips = IDX.byPlace.get(key);
-  if (!trips || !trips.size) return null;
-  return heatColor(Owners.hueKey(IDX.ownersAt.get(key)), trips.size, muted);
+  const w = IDX.weight.get(key);
+  if (!w) return null;
+  return heatColor(Owners.hueKey(IDX.ownersAt.get(key)), w, muted);
 }
 /** Map key: one shade ramp per color that can appear with the current filter. */
 function addHeatLegend(stage){
-  if (!IDX.trips.length) return;
+  if (!IDX.all.length) return;
   const vis = PEOPLE.filter(p => !Owners.hidden.has(p));
   const rows = [];
   if (vis.length === 2) rows.push('both');
@@ -830,30 +852,49 @@ function addHeatLegend(stage){
   const el = document.createElement('div');
   el.className = 'heatlegend'; el.setAttribute('role', 'note'); el.setAttribute('aria-label', 'Map key: colors show who went, darker means more trips');
   el.innerHTML = rows.map(h => `<span class="hk-name">${esc(HUES[h].label)}</span><i class="hk-ramp" style="background:${ramp(h)}"></i>`).join('') +
-    `<span></span><span class="hk-scale"><span>1 trip</span><span>${HEAT_STEPS}+</span></span>`;
+    `<span></span><span class="hk-scale"><span>1 trip</span><span>${HEAT_STEPS}+</span></span>` +
+    (IDX.homes.length ? `<span class="hk-home">${ICON.house} Lived there = darkest</span>` : '');
   stage.appendChild(el);
 }
 
-/* ================= trip indexing ================= */
-const IDX = { trips:[], visitedCountries:new Set(), visitedStates:new Set(), byPlace:new Map(), ownersAt:new Map() };
+/* ================= trip indexing =================
+   Records are trips, or "lived in" places (kind:'home'). Both color the map; a home
+   weighs as much as HEAT_STEPS trips, so a place someone lived is always the darkest shade. */
+const isHome = t => !!t && t.kind === 'home';
+const HOME_WEIGHT = HEAT_STEPS;
+const IDX = { all:[], trips:[], homes:[], visitedCountries:new Set(), visitedStates:new Set(), byPlace:new Map(), ownersAt:new Map(), weight:new Map() };
 function reindex(){
-  IDX.trips = Store.trips.filter(t => Owners.isVisible(t));
-  IDX.visitedCountries = new Set(); IDX.visitedStates = new Set(); IDX.byPlace = new Map(); IDX.ownersAt = new Map();
-  const add = (k, t) => {
-    if (!IDX.byPlace.has(k)) { IDX.byPlace.set(k, new Set()); IDX.ownersAt.set(k, new Set()); }
-    IDX.byPlace.get(k).add(t);
-    for (const o of Owners.shown(t)) IDX.ownersAt.get(k).add(o);
-  };
-  for (const t of IDX.trips){
+  IDX.all = Store.trips.filter(t => Owners.isVisible(t));
+  IDX.trips = IDX.all.filter(t => !isHome(t));
+  IDX.homes = IDX.all.filter(isHome);
+  IDX.visitedCountries = new Set(); IDX.visitedStates = new Set(); IDX.byPlace = new Map(); IDX.ownersAt = new Map(); IDX.weight = new Map();
+  for (const t of IDX.all){
+    const keys = new Set();
     for (const d of t.destinations || []){
-      if (d.country){ IDX.visitedCountries.add(d.country); add(d.country, t);
-        const f = G.byKey.get(d.country); if (f) add('k-' + f.cont, t); }
-      if (d.state){ IDX.visitedStates.add(d.state); add('s-' + d.state, t); }
+      if (d.country){ IDX.visitedCountries.add(d.country); keys.add(d.country);
+        const f = G.byKey.get(d.country); if (f) keys.add('k-' + f.cont); }
+      if (d.state){ IDX.visitedStates.add(d.state); keys.add('s-' + d.state); }
+    }
+    for (const k of keys){ // each record counts once per place, however many stops it has there
+      if (!IDX.byPlace.has(k)){ IDX.byPlace.set(k, new Set()); IDX.ownersAt.set(k, new Set()); }
+      IDX.byPlace.get(k).add(t);
+      for (const o of Owners.shown(t)) IDX.ownersAt.get(k).add(o);
+      IDX.weight.set(k, (IDX.weight.get(k) || 0) + (isHome(t) ? HOME_WEIGHT : 1));
     }
   }
 }
 const ownersAt = (k) => IDX.ownersAt.get(k);
-const tripsAt = (k) => sortTrips([...(IDX.byPlace.get(k) || [])]);
+const allAt = (k) => [...(IDX.byPlace.get(k) || [])];
+const tripsAt = (k) => sortTrips(allAt(k).filter(t => !isHome(t)));
+const homesAt = (k) => sortHomes(allAt(k).filter(isHome));
+function sortHomes(arr){ return arr.slice().sort((a, b) => (+(b.toYear || 9999)) - (+(a.toYear || 9999)) || (+b.fromYear || 0) - (+a.fromYear || 0)); }
+function homeYears(t){ return `${t.fromYear || '?'} – ${t.toYear || 'Present'}`; }
+function homeSpan(t){
+  const a = +t.fromYear, b = t.toYear ? +t.toYear : new Date().getFullYear();
+  if (!a) return '';
+  const n = b - a; return n <= 0 ? 'under a year' : `${n} year${n === 1 ? '' : 's'}`;
+}
+const US_ABBR = Object.fromEntries(Object.entries(US_POSTAL).map(([k, v]) => [v, k])); // "Michigan" -> "MI"
 function sortTrips(arr){ return arr.slice().sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '') || (b.updatedAt || 0) - (a.updatedAt || 0)); }
 function tripPlaces(t){
   const names = [];
@@ -882,6 +923,7 @@ function parseRoute(){
   if ((m = h.match(/^state-(\d+)$/))) return { view:'place', kind:'state', id:m[1] };
   if ((m = h.match(/^trip-([A-Za-z0-9_-]+)$/))) return { view:'trip', id:m[1] };
   if (h === 'new') return { view:'form' };
+  if (h === 'new-home') return { view:'form', home:true };
   if ((m = h.match(/^edit-([A-Za-z0-9_-]+)$/))) return { view:'form', id:m[1] };
   return { view:'world' };
 }
@@ -910,7 +952,7 @@ function render(force){
   if (r.view === 'continent') return viewContinent(r.id, panel, stage);
   if (r.view === 'place') return viewPlace(r.kind, r.id, panel, stage);
   if (r.view === 'trip') return viewTrip(r.id, stage);
-  if (r.view === 'form') return viewForm(r.id, stage);
+  if (r.view === 'form') return viewForm(r.id, stage, r.home);
 }
 function setCrumbs(items){
   const el = $('#crumbs');
@@ -950,7 +992,19 @@ document.addEventListener('click', e => {
 function placeHash(d){ return d.state ? 'state-' + d.state : 'country-' + d.country.slice(2); }
 
 /* ================= shared panel bits ================= */
+function homeItemHTML(t){
+  const cover = (t.photos || [])[0];
+  const d = (t.destinations || [])[0];
+  const os = Owners.of(t);
+  return `<li><button class="tripitem" data-trip="${esc(t.id)}" style="box-shadow:inset 4px 0 0 ${Owners.tripColor(t)}">
+    <span class="thumb">${cover ? '<img alt="">' : ICON.house}</span>
+    <span class="tripmeta"><span class="t">${esc(t.title || (d && d.name) || 'Home')}</span>
+      <span class="d">${esc(homeYears(t))}${homeSpan(t) ? `<span class="tag">${esc(homeSpan(t))}</span>` : ''}</span>
+      <span class="r">${esc(d ? [d.stateName, d.countryName].filter(Boolean).join(', ') : '')}</span>${os.length ? `<span class="o">${os.map(o => `<span class="own" style="--c:${Owners.color(o)}">${esc(o)}</span>`).join('')}</span>` : ''}</span>
+  </button></li>`;
+}
 function tripItemHTML(t){
+  if (isHome(t)) return homeItemHTML(t);
   const cover = (t.photos || [])[0];
   const n = (t.destinations || []).length;
   const places = tripPlaces(t);
@@ -1009,7 +1063,13 @@ function viewWorld(panel, stage){
   panel.innerHTML = `${statusBanner()}<h2>Recent trips</h2><p class="sub">Search and pick a trip, or spin the globe and tap a continent.</p>
     <div class="search">${ICON.search}<label class="sr-only" for="q">Search trips</label><input id="q" type="search" placeholder="Search trips, places, people…" autocomplete="off"></div>
     <div id="listWrap"></div>
+    <h3>Places you’ve lived</h3><div id="homesWrap"></div>
     <h3>Continents</h3><div class="chips" id="contChips"></div>`;
+  const homes = sortHomes(IDX.homes);
+  const hw = $('#homesWrap', panel);
+  hw.innerHTML = (homes.length ? `<ul class="triplist">${homes.map(homeItemHTML).join('')}</ul>` : '') +
+    `<a class="btn sm" href="#new-home" style="margin-top:${homes.length ? 10 : 0}px">${ICON.house} Add a place you’ve lived</a>`;
+  if (homes.length) wireTripList($('ul', hw), homes);
   const q = $('#q', panel);
   q.value = viewWorld.q || '';
   const drawList = () => {
@@ -1018,7 +1078,7 @@ function viewWorld(panel, stage){
     const all = sortTrips(IDX.trips);
     const list = term ? all.filter(t => slug([t.title, t.notes, (t.friends||[]).join(' '), Owners.of(t).join(' '), (t.destinations||[]).map(d => [d.name, d.countryName, d.stateName].join(' ')).join(' ')].join(' ')).includes(term)) : all;
     const wrap = $('#listWrap', panel);
-    if (!Store.trips.length){ wrap.innerHTML = Store.loaded ? emptyState() : '<p class="sub">Loading trips…</p>'; wireSample(panel); return; }
+    if (!Store.trips.some(t => !isHome(t))){ wrap.innerHTML = Store.loaded ? emptyState() : '<p class="sub">Loading trips…</p>'; wireSample(panel); return; }
     if (!all.length){ wrap.innerHTML = `<div class="empty">No trips for who you picked.<br><button class="btn sm" data-showall>Show everyone</button></div>`; return; }
     if (!list.length){ wrap.innerHTML = `<div class="empty">No trips match “${esc(q.value)}”.</div>`; return; }
     wrap.innerHTML = `<ul class="triplist">${list.map(tripItemHTML).join('')}</ul>`;
@@ -1026,7 +1086,7 @@ function viewWorld(panel, stage){
   };
   q.addEventListener('input', debounce(drawList, 120));
   $('#contChips', panel).innerHTML = Object.entries(CONTINENTS).filter(([k]) => k !== 'antarctica').map(([k, c]) => {
-    const n = tripsAt('k-' + k).length;
+    const n = allAt('k-' + k).length;
     return `<a class="chip ${n ? '' : 'off'}" href="#continent-${k}"><span class="dot" ${n ? `style="background:${paintPlace('k-' + k)}"` : ''}></span>${esc(c.name)}${n ? ` · ${n}` : ''}</a>`;
   }).join('');
 
@@ -1101,10 +1161,11 @@ function makeGlobe(stage){
   }
 
   // pins (SVG overlay)
-  const dests = IDX.trips.flatMap(t => (t.destinations || []).map(d => ({ t, d })));
+  const dests = IDX.all.flatMap(t => (t.destinations || []).map(d => ({ t, d })));
   const pins = overlay.selectAll('g').data(dests).join('g').attr('class', 'pin');
-  pins.append('circle').attr('r', 5).style('fill', p => Owners.tripColor(p.t))
+  pins.append('circle').attr('r', p => isHome(p.t) ? 7 : 5).style('fill', p => Owners.tripColor(p.t))
     .attr('tabindex', 0).attr('role', 'link').attr('aria-label', p => `${p.t.title}: ${p.d.name}`);
+  pins.filter(p => isHome(p.t)).append('path').attr('class', 'house').attr('d', housePath(7));
   function placePins(){
     const r = proj.rotate(), center = [-r[0], -r[1]];
     pins.attr('display', p => d3.geoDistance([p.d.lon, p.d.lat], center) < Math.PI/2 - 0.02 ? null : 'none')
@@ -1144,7 +1205,7 @@ function makeGlobe(stage){
     });
   }).on('mouseleave', () => { tip.classed('on', false); if (hoverCont){ hoverCont = null; schedule(false); } })
     .on('click', ev => { const f = countryAt(ev); if (f) go('continent-' + f.cont); });
-  pins.on('mousemove', (ev, p) => showTip(ev, `<b>${esc(p.t.title)}</b> · ${esc(p.d.name)}`))
+  pins.on('mousemove', (ev, p) => showTip(ev, isHome(p.t) ? `<b>${esc(p.t.title)}</b> · lived ${esc(homeYears(p.t))}` : `<b>${esc(p.t.title)}</b> · ${esc(p.d.name)}`))
       .on('mouseleave', () => tip.classed('on', false))
       .on('click', (ev, p) => { ev.stopPropagation(); go('trip-' + p.t.id); })
       .on('keydown', (ev, p) => { if (ev.key === 'Enter') go('trip-' + p.t.id); });
@@ -1244,12 +1305,13 @@ function drawPins(map, trips, keep, opts = {}){
     .attr('transform', p => { const q = xy(p.d); return q ? `translate(${q})` : 'translate(-999,-999)'; });
   const numbered = p => opts.numbers && p.n > 1;
   pins.append('circle')
-    .attr('r', p => p.local ? (numbered(p) ? R + 2 : R) : Math.max(4, R * 0.7))
+    .attr('r', p => p.local ? (numbered(p) || isHome(p.t) ? R + 2 : R) : Math.max(4, R * 0.7))
     .style('fill', p => p.local ? Owners.tripColor(p.t) : '#fff')
     .style('stroke', p => p.local ? '#fff' : Owners.tripColor(p.t))
     .attr('tabindex', p => p.local ? 0 : -1).attr('role', 'link')
     .attr('aria-label', p => `${p.t.title}: stop ${p.i + 1}, ${p.d.name}`);
   pins.filter(p => p.local && numbered(p)).append('text').attr('class', 'num').attr('y', 4).text(p => p.i + 1);
+  pins.filter(p => p.local && isHome(p.t)).append('path').attr('class', 'house').attr('d', housePath(R + 2));
   if (opts.labels){
     // Place each label right, left, above or below its pin, whichever bumps into
     // nothing already placed and stays on screen.
@@ -1273,7 +1335,7 @@ function drawPins(map, trips, keep, opts = {}){
       });
   }
   const where = d => [d.stateName, d.countryName].filter(Boolean).join(', ');
-  pins.on('mousemove', (ev, p) => map.showTip(ev, `<b>${esc(p.t.title)}</b> · ${p.n > 1 ? (p.i + 1) + '. ' : ''}${esc(p.d.name)}${p.local ? '' : ` <span style="opacity:.7">(${esc(where(p.d))})</span>`}`))
+  pins.on('mousemove', (ev, p) => map.showTip(ev, isHome(p.t) ? `<b>${esc(p.t.title)}</b> · lived ${esc(homeYears(p.t))}` : `<b>${esc(p.t.title)}</b> · ${p.n > 1 ? (p.i + 1) + '. ' : ''}${esc(p.d.name)}${p.local ? '' : ` <span style="opacity:.7">(${esc(where(p.d))})</span>`}`))
       .on('mouseleave', map.hideTip)
       .on('click', (ev, p) => { ev.stopPropagation(); go(opts.onPin ? opts.onPin(p) : 'trip-' + p.t.id); })
       .on('keydown', (ev, p) => { if (ev.key === 'Enter') go(opts.onPin ? opts.onPin(p) : 'trip-' + p.t.id); });
@@ -1282,8 +1344,10 @@ function drawPins(map, trips, keep, opts = {}){
   });
   return { highlight(t){ pins.classed('hot', p => t && p.t === t); routes.classed('hot', x => t && x.t === t); if (t){ pins.filter(p => p.t === t).raise(); routes.filter(x => x.t === t).raise(); } } };
 }
-function placeListPanel(panel, title, sub, trips, pinApi, extra = ''){
-  panel.innerHTML = `${statusBanner()}<h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p>${extra}<h3>Trips here</h3><div id="listWrap"></div>`;
+function placeListPanel(panel, title, sub, trips, pinApi, extra = '', homes = []){
+  panel.innerHTML = `${statusBanner()}<h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p>${extra}${homes.length ? '<h3>Lived here</h3><div id="homesWrap"></div>' : ''}<h3>Trips here</h3><div id="listWrap"></div>`;
+  const hooks = pinApi ? { enter:t => pinApi.highlight(t), leave:() => pinApi.highlight(null) } : {};
+  if (homes.length){ const hw = $('#homesWrap', panel); hw.innerHTML = `<ul class="triplist">${homes.map(homeItemHTML).join('')}</ul>`; wireTripList($('ul', hw), homes, hooks); }
   const wrap = $('#listWrap', panel);
   if (!trips.length){ wrap.innerHTML = `<div class="empty">No trips here yet.<br><a class="btn primary sm" href="#new">＋ Add a trip</a></div>`; return; }
   wrap.innerHTML = `<ul class="triplist">${trips.map(tripItemHTML).join('')}</ul>`;
@@ -1321,8 +1385,8 @@ function viewContinent(id, panel, stage){
       .on('mouseleave', map.hideTip)
       .on('click', (ev, s) => go('state-' + s.id));
   }
-  const trips = tripsAt('k-' + id);
-  const pinApi = drawPins(map, trips, d => { const f = G.byKey.get(d.country); return f && f.cont === id; }, { r:5 });
+  const trips = tripsAt('k-' + id), homes = homesAt('k-' + id);
+  const pinApi = drawPins(map, [...homes, ...trips], d => { const f = G.byKey.get(d.country); return f && f.cont === id; }, { r:5 });
   addHeatLegend(stage);
   d3.select(stage).append('div').attr('class', 'maphint').text(id === 'north-america' ? 'Tap a country or US state' : 'Tap a country to see its trips');
   // panel: visited places + find a place + trips
@@ -1334,7 +1398,7 @@ function viewContinent(id, panel, stage){
   const extra = `${chips ? `<h3>Places you've been</h3><div class="chips">${chips}</div>` : ''}
     <h3>Jump to a place</h3><div class="search">${ICON.search}<label class="sr-only" for="jump">Find a country${id==='north-america'?' or state':''}</label><input id="jump" type="search" list="jumpList" placeholder="Find a country${id==='north-america'?' or state':''}…"><datalist id="jumpList">${placeOpts.map(o => `<option value="${esc(o.n)}">`).join('')}</datalist></div>`;
   const nC = visited.length;
-  placeListPanel(panel, C.name, `${nC} of ${G.countries.filter(inC).length} countries visited`, trips, pinApi, extra);
+  placeListPanel(panel, C.name, `${nC} of ${G.countries.filter(inC).length} countries visited`, trips, pinApi, extra, homes);
   const jump = $('#jump', panel);
   jump.addEventListener('change', () => { const o = placeOpts.find(o => o.n.toLowerCase() === jump.value.trim().toLowerCase()); if (o) go(o.h); });
 }
@@ -1359,9 +1423,9 @@ function viewPlace(kind, id, panel, stage){
   setCrumbs(crumbs);
   stage.setAttribute('aria-label', `Map of ${f.name}`);
   const placeKey = kind === 'country' ? f.key : 's-' + f.id;
-  const trips = tripsAt(placeKey);
+  const trips = tripsAt(placeKey), homes = homesAt(placeKey);
   const keep = d => kind === 'country' ? d.country === f.key : d.state === f.id;
-  const pts = trips.flatMap(t => (t.destinations||[]).filter(keep).map(d => [d.lon, d.lat]));
+  const pts = [...homes, ...trips].flatMap(t => (t.destinations||[]).filter(keep).map(d => [d.lon, d.lat]));
   const fitTo = { type:'FeatureCollection', features:[mainGeometry(f), ...(pts.length ? [{ type:'Feature', geometry:{ type:'MultiPoint', coordinates:pts } }] : [])] };
   const c = d3.geoCentroid(mainGeometry(f));
   const proj = d3.geoMercator().rotate([-c[0], 0]).fitExtent([[pad, pad], [W - pad - (isNarrow() ? 0 : 40), H - pad]], fitTo);
@@ -1381,14 +1445,18 @@ function viewPlace(kind, id, panel, stage){
       .on('mousemove', (ev, s) => map.showTip(ev, esc(s.name))).on('mouseleave', map.hideTip)
       .on('click', (ev, s) => { if (!(kind === 'state' && s === f)) go('state-' + s.id); });
   }
-  const pinApi = drawPins(map, trips, keep, { labels:true, numbers:true, labelFn:p => {
+  const pinApi = drawPins(map, [...homes, ...trips], keep, { labels:true, numbers:true, labelFn:p => {
+    if (isHome(p.t)) return `${p.t.title} · ${homeYears(p.t)}`;
     const here = (p.t.destinations||[]).filter(keep).length;
     return here > 1 || p.n > 1 ? `${p.d.name} · ${p.t.title}` : p.t.title;
   } });
   addHeatLegend(stage);
-  d3.select(stage).append('div').attr('class', 'maphint').text(trips.length ? 'Tap a pin to open the trip' : 'No trips here yet');
-  const nStops = pts.length;
-  placeListPanel(panel, f.name, trips.length ? `${trips.length} trip${trips.length>1?'s':''} · ${nStops} stop${nStops>1?'s':''}` : 'Not visited yet', trips, pinApi);
+  d3.select(stage).append('div').attr('class', 'maphint').text(trips.length || homes.length ? 'Tap a pin to open it' : 'No trips here yet');
+  const nStops = trips.flatMap(t => (t.destinations||[]).filter(keep)).length;
+  const subParts = [];
+  if (homes.length) subParts.push(homes.map(h => `${Owners.of(h).join(' & ') || 'Lived'} lived here ${homeYears(h)}`).join(' · '));
+  if (trips.length) subParts.push(`${trips.length} trip${trips.length>1?'s':''} · ${nStops} stop${nStops>1?'s':''}`);
+  placeListPanel(panel, f.name, subParts.join(' · ') || 'Not visited yet', trips, pinApi, '', homes);
 }
 function viewUSA(panel, stage){
   setCrumbs([{ t:'World', h:'world' }, { t:'North America', h:'continent-north-america' }, { t:'United States' }]);
@@ -1401,13 +1469,13 @@ function viewUSA(panel, stage){
     .style('fill', s => paintPlace('s-' + s.id, false))
     .on('mousemove', (ev, s) => { const n = tripsAt('s-' + s.id).length; map.showTip(ev, `<b>${esc(s.name)}</b>${n ? ` · ${n} trip${n>1?'s':''}` : ''}`); })
     .on('mouseleave', map.hideTip).on('click', (ev, s) => go('state-' + s.id));
-  const trips = tripsAt(G.usKey);
-  const pinApi = drawPins(map, trips, d => d.country === G.usKey && proj([d.lon, d.lat]), { r:5, away:false, straight:true });
+  const trips = tripsAt(G.usKey), homes = homesAt(G.usKey);
+  const pinApi = drawPins(map, [...homes, ...trips], d => d.country === G.usKey && proj([d.lon, d.lat]), { r:5, away:false, straight:true });
   addHeatLegend(stage);
   d3.select(stage).append('div').attr('class', 'maphint').text('Tap a state');
   const vs = G.states.filter(s => IDX.visitedStates.has(s.id)).sort((a,b) => a.name.localeCompare(b.name));
   const extra = vs.length ? `<h3>States you've been</h3><div class="chips">${vs.map(s => `<a class="chip" href="#state-${s.id}"><span class="dot" style="background:${paintPlace('s-' + s.id)}"></span>${esc(s.name)} · ${tripsAt('s-' + s.id).length}</a>`).join('')}</div>` : '';
-  placeListPanel(panel, 'United States', `${vs.length} of 50 states visited`, trips, pinApi, extra);
+  placeListPanel(panel, 'United States', `${vs.length} of 50 states visited`, trips, pinApi, extra, homes);
 }
 
 /** A static map of one trip: every stop numbered, the route between them, and the
@@ -1470,9 +1538,10 @@ function viewTrip(id, stage){
   crumbs.push({ t:t.title || 'Trip' });
   setCrumbs(crumbs);
   const photos = t.photos || [];
+  const home = isHome(t);
   stage.innerHTML = `<div class="page">
-    <div class="pagehead"><h1>${esc(t.title || 'Untitled trip')}</h1>
-      <a class="btn" href="#edit-${esc(t.id)}">Edit trip</a></div>
+    <div class="pagehead"><h1>${esc(t.title || 'Untitled trip')}${home ? ` <span class="homebadge">${ICON.house} Lived here</span>` : ''}</h1>
+      <a class="btn" href="#edit-${esc(t.id)}">${home ? 'Edit' : 'Edit trip'}</a></div>
     <article class="tripcard">
       <div class="gallery" aria-roledescription="carousel" aria-label="Pictures">
         ${photos.length ? `<div class="frame"><img alt=""><button class="nav prev" aria-label="Previous picture">${ICON.left}</button><button class="nav next" aria-label="Next picture">${ICON.right}</button></div>
@@ -1480,8 +1549,8 @@ function viewTrip(id, stage){
         : `<div class="frame"><div class="none">No pictures yet.<br><br><a class="btn sm" href="#edit-${esc(t.id)}">Add pictures</a></div></div>`}
       </div>
       <div class="tripinfo">
-        <div><div class="lbl">Dates</div><div class="dates">${esc(fmtRange(t.startDate, t.endDate))}</div></div>
-        ${Owners.of(t).length ? `<div><div class="lbl">Who went</div><div class="chips">${Owners.of(t).map(o => `<span class="chip" style="cursor:default"><span class="dot" style="background:${Owners.color(o)}"></span>${esc(o)}</span>`).join('')}</div></div>` : ''}
+        <div><div class="lbl">${home ? 'Lived here' : 'Dates'}</div><div class="dates">${esc(home ? homeYears(t) : fmtRange(t.startDate, t.endDate))}</div>${home && homeSpan(t) ? `<div class="sub">${esc(homeSpan(t))}</div>` : ''}</div>
+        ${Owners.of(t).length ? `<div><div class="lbl">${home ? 'Who lived here' : 'Who went'}</div><div class="chips">${Owners.of(t).map(o => `<span class="chip" style="cursor:default"><span class="dot" style="background:${Owners.color(o)}"></span>${esc(o)}</span>`).join('')}</div></div>` : ''}
         <div><div class="lbl">${(t.destinations||[]).length > 1 ? 'Route' : 'Where'}</div><div class="chips">${(t.destinations||[]).map((d, i) => `<a class="chip" href="#${placeHash(d)}" title="${esc([d.stateName, d.countryName].filter(Boolean).join(', '))}"><span class="dot"></span>${(t.destinations.length > 1 ? (i+1) + '. ' : '') + esc(d.name)}</a>`).join('') || '<span class="sub">No places</span>'}</div></div>
         ${(t.friends||[]).length ? `<div><div class="lbl">With</div><div class="chips">${t.friends.map(f => `<span class="chip" style="cursor:default">${esc(f)}</span>`).join('')}</div></div>` : ''}
         ${tripPlaceList(t).length > 1 ? `<div><div class="lbl">Places</div><div class="chips">${tripPlaceList(t).map(p => `<a class="chip" href="#${p.h}">${esc(p.n)}</a>`).join('')}</div></div>` : ''}
@@ -1490,7 +1559,7 @@ function viewTrip(id, stage){
     </article>
     <section class="routecard" aria-labelledby="routeTitle">
       <div class="rchead"><h2 id="routeTitle">${(t.destinations||[]).length > 1 ? 'Route' : 'Location'}</h2>
-        <span class="sub">${(t.destinations||[]).length} stop${(t.destinations||[]).length === 1 ? '' : 's'}${tripPlaceList(t).length ? ' · ' + esc(tripPlaceList(t).map(p => p.n).join(', ')) : ''}</span></div>
+        <span class="sub">${home ? esc(tripPlaceList(t).map(p => p.n).join(', ')) : `${(t.destinations||[]).length} stop${(t.destinations||[]).length === 1 ? '' : 's'}${tripPlaceList(t).length ? ' · ' + esc(tripPlaceList(t).map(p => p.n).join(', ')) : ''}`}</span></div>
       <div class="routemap" id="routeMap"></div>
     </section></div>`;
   drawRouteMap($('#routeMap', stage), t);
@@ -1531,7 +1600,7 @@ function viewTrip(id, stage){
 
 /* ================= ADD / EDIT TRIP ================= */
 let prefill = null;
-function viewForm(id, stage){
+function viewForm(id, stage, asHome){
   const existing = id ? Store.trips.find(t => t.id === id) : null;
   if (id && !existing){
     setCrumbs([{ t:'World', h:'world' }, { t:'Edit trip' }]);
@@ -1540,48 +1609,86 @@ function viewForm(id, stage){
     return;
   }
   setCrumbs(existing ? [{ t:'World', h:'world' }, { t:existing.title, h:'trip-' + existing.id }, { t:'Edit' }] : [{ t:'World', h:'world' }, { t:'New trip' }]);
-  const T = existing ? JSON.parse(JSON.stringify(existing)) : { id:uid(), title:'', startDate:'', endDate:'', notes:'', friends:[], destinations:[], photos:[], createdAt:Date.now() };
+  const T = existing ? JSON.parse(JSON.stringify(existing)) : { id:uid(), title:'', startDate:'', endDate:'', notes:'', friends:[], destinations:[], photos:[], createdAt:Date.now(), ...(asHome ? { kind:'home' } : {}) };
+  let home = isHome(T);
   if (!existing && prefill){ T.destinations = [prefill]; prefill = null; }
   const pending = []; // new photo files {file, url, caption}
   const removed = [];
   formDirty = false;
   stage.innerHTML = `<div class="page" style="max-width:860px">
-    <div class="pagehead"><h1>${existing ? 'Edit trip' : 'Add a trip'}</h1></div>
+    <div class="pagehead"><h1 id="formTitle"></h1></div>
     <form class="form" id="tripForm" novalidate>
-      <div class="field"><label for="fTitle">Trip title</label><input type="text" id="fTitle" required maxlength="120" placeholder="e.g. Austria by train" value="${esc(T.title)}"></div>
-      <div class="field"><div class="lbl" id="ownLbl">Who went? <span class="hint">— tap both if you went together</span></div>
+      <div class="seg" role="group" aria-label="What are you adding?">
+        <button type="button" data-kind="trip">${ICON.pin} A trip</button>
+        <button type="button" data-kind="home">${ICON.house} A place I lived</button>
+      </div>
+      <div class="field"><label for="fTitle" id="titleLbl"></label><input type="text" id="fTitle" maxlength="120" value="${esc(T.title)}"></div>
+      <div class="field"><div class="lbl" id="ownLbl"></div>
         <div class="opick" id="ownerPick" role="group" aria-labelledby="ownLbl"></div></div>
-      <div class="row2">
+      <div class="row2 only-home">
+        <div class="field"><label for="fFrom">Moved in (year)</label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="fFrom" placeholder="e.g. 2003" value="${esc(T.fromYear || '')}"></div>
+        <div class="field"><label for="fTo">Moved out (year)</label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="fTo" placeholder="e.g. 2021" value="${esc(T.toYear || '')}">
+          <label class="check"><input type="checkbox" id="fNow" ${isHome(T) && T.fromYear && !T.toYear ? 'checked' : ''}> I still live here</label></div>
+      </div>
+      <div class="row2 only-trip">
         <div class="field"><label for="fStart">Start date</label><input type="date" id="fStart" value="${esc(T.startDate)}"></div>
         <div class="field"><label for="fEnd">End date</label><input type="date" id="fEnd" value="${esc(T.endDate)}"></div>
       </div>
-      <div class="field"><div class="lbl">Locations <span class="hint">— add one or more stops, in order</span></div>
+      <div class="field"><div class="lbl" id="locLbl"></div>
         <div class="dests" id="dests"></div>
         <button type="button" class="btn sm" id="addDest">＋ Add a location</button></div>
-      <div class="field"><label for="fFriendIn">Friends <span class="hint">— who came along · press Enter after each name</span></label>
+      <div class="field only-trip"><label for="fFriendIn">Friends <span class="hint">— who came along · press Enter after each name</span></label>
         <div class="friendbox" id="friendBox"><input id="fFriendIn" type="text" placeholder="Who came along?" autocomplete="off"></div></div>
       <div class="field"><label for="fNotes">Notes</label><textarea id="fNotes" placeholder="Highlights, places you ate, things to remember…">${esc(T.notes)}</textarea></div>
       <div class="field"><div class="lbl">Pictures <span class="hint">— the first one is the cover</span></div>
         <label class="drop" id="drop"><input type="file" id="fFiles" accept="image/*" multiple class="sr-only"><b>Choose pictures</b> or drop them here</label>
         <div class="photos" id="photos"></div></div>
       <div class="formactions">
-        <button type="submit" class="btn primary" id="saveBtn">${existing ? 'Save changes' : 'Save trip'}</button>
+        <button type="submit" class="btn primary" id="saveBtn"></button>
         <a class="btn ghost" href="#${existing ? 'trip-' + T.id : 'world'}">Cancel</a>
         <span class="spacer"></span>
-        ${existing ? '<button type="button" class="btn danger" id="delBtn">Delete trip</button>' : ''}
+        ${existing ? '<button type="button" class="btn danger" id="delBtn"></button>' : ''}
       </div>
       <div class="err" id="err" role="alert"></div><div class="progress" id="prog" aria-live="polite"></div>
     </form></div>`;
   const form = $('#tripForm', stage);
   form.addEventListener('input', () => formDirty = true);
+  const setKind = (h) => {
+    home = h;
+    form.classList.toggle('home-mode', home);
+    form.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.kind === 'home') === home));
+    $('#formTitle', stage).textContent = existing ? (home ? 'Edit place you lived' : 'Edit trip') : (home ? 'Add a place you lived' : 'Add a trip');
+    $('#titleLbl', stage).innerHTML = home ? 'Name <span class="hint">— optional, e.g. “Ann Arbor, MI”</span>' : 'Trip title';
+    $('#fTitle', stage).placeholder = home ? 'Uses the town’s name if left blank' : 'e.g. Austria by train';
+    $('#ownLbl', stage).innerHTML = home ? 'Who lived here? <span class="hint">— tap both if you lived here together</span>' : 'Who went? <span class="hint">— tap both if you went together</span>';
+    $('#locLbl', stage).innerHTML = home ? 'Where <span class="hint">— the town or city</span>' : 'Locations <span class="hint">— add one or more stops, in order</span>';
+    $('#saveBtn', stage).textContent = existing ? 'Save changes' : (home ? 'Save place' : 'Save trip');
+    const del = $('#delBtn', stage); if (del) del.textContent = home ? 'Delete' : 'Delete trip';
+    if (typeof drawDests === 'function') drawDests();
+  };
+  form.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b){ setKind(b.dataset.kind === 'home'); formDirty = true; } });
+  // years for a place you lived
+  const fFrom = $('#fFrom', stage), fTo = $('#fTo', stage), fNow = $('#fNow', stage);
+  const syncNow = () => { fTo.disabled = fNow.checked; if (fNow.checked) fTo.value = ''; };
+  fNow.addEventListener('change', syncNow); syncNow();
+  // the end date picker opens on the start date's month
+  const fS = $('#fStart', stage), fE = $('#fEnd', stage);
+  const followStart = () => {
+    if (!fS.value){ fE.removeAttribute('min'); return; }
+    fE.min = fS.value;
+    if (!fE.value || fE.value < fS.value) fE.value = fS.value;
+  };
+  fS.addEventListener('change', followStart); fS.addEventListener('blur', followStart);
+  if (fS.value) fE.min = fS.value;
   // destinations
-  const drawDests = () => {
+  function drawDests(){
+    $('#addDest', stage).hidden = home && T.destinations.length >= 1;
     $('#dests', stage).innerHTML = T.destinations.map((d, i) => `<div class="dest"><span class="num">${i+1}</span>
       <div class="grow"><div class="n">${esc(d.name)}</div><div class="w">${esc([d.stateName, d.countryName].filter(Boolean).join(', ') || 'Unknown place')}</div></div>
       ${i > 0 ? `<button type="button" class="btn sm ghost" data-up="${i}" aria-label="Move ${esc(d.name)} up">↑</button>` : ''}
       <button type="button" class="btn sm" data-edit="${i}">Change</button>
       <button type="button" class="btn sm ghost" data-del="${i}" aria-label="Remove ${esc(d.name)}">✕</button></div>`).join('');
-  };
+  }
   $('#dests', stage).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.del != null){ T.destinations.splice(+b.dataset.del, 1); formDirty = true; drawDests(); }
@@ -1589,7 +1696,7 @@ function viewForm(id, stage){
     if (b.dataset.edit != null){ const k = +b.dataset.edit; openPicker(T.destinations[k], d => { T.destinations[k] = d; formDirty = true; drawDests(); }); }
   });
   $('#addDest', stage).addEventListener('click', () => openPicker(T.destinations[T.destinations.length - 1] ? { near:T.destinations[T.destinations.length - 1] } : null, d => { T.destinations.push(d); formDirty = true; drawDests(); }));
-  drawDests();
+  setKind(home);
   // friends
   const fIn = $('#fFriendIn', stage), fBox = $('#friendBox', stage);
   const drawFriends = () => {
@@ -1648,13 +1755,27 @@ function viewForm(id, stage){
     err.textContent = '';
     addFriend();
     T.title = $('#fTitle', stage).value.trim();
-    T.startDate = $('#fStart', stage).value; T.endDate = $('#fEnd', stage).value;
     T.notes = $('#fNotes', stage).value.trim();
-    if (!T.title){ err.textContent = 'Give the trip a title.'; $('#fTitle', stage).focus(); return; }
-    if (!selOwners.length){ err.textContent = `Pick who went: ${PEOPLE.join(', ')}, or both.`; $('#ownerPick button', stage).focus(); return; }
+    if (home){
+      const d = T.destinations[0];
+      if (!selOwners.length){ err.textContent = `Pick who lived here: ${PEOPLE.join(', ')}, or both.`; $('#ownerPick button', stage).focus(); return; }
+      if (!d){ err.textContent = 'Add where you lived.'; $('#addDest', stage).focus(); return; }
+      const from = fFrom.value.trim(), to = fNow.checked ? '' : fTo.value.trim();
+      if (!/^\d{4}$/.test(from)){ err.textContent = 'Enter the year you moved in, like 2003.'; fFrom.focus(); return; }
+      if (!fNow.checked && !/^\d{4}$/.test(to)){ err.textContent = 'Enter the year you moved out, or tick “I still live here”.'; fTo.focus(); return; }
+      if (to && +to < +from){ err.textContent = 'The move-out year is before the move-in year.'; fTo.focus(); return; }
+      T.kind = 'home'; T.fromYear = from; T.toYear = to;
+      T.destinations = [d]; T.friends = []; T.startDate = ''; T.endDate = '';
+      if (!T.title) T.title = d.name + (d.state ? (US_ABBR[d.stateName] ? ', ' + US_ABBR[d.stateName] : ', ' + d.stateName) : d.countryName ? ', ' + d.countryName : '');
+    } else {
+      T.startDate = fS.value; T.endDate = fE.value;
+      delete T.kind; delete T.fromYear; delete T.toYear;
+      if (!T.title){ err.textContent = 'Give the trip a title.'; $('#fTitle', stage).focus(); return; }
+      if (!selOwners.length){ err.textContent = `Pick who went: ${PEOPLE.join(', ')}, or both.`; $('#ownerPick button', stage).focus(); return; }
+      if (!T.destinations.length){ err.textContent = 'Add at least one location so the trip shows up on the map.'; $('#addDest', stage).focus(); return; }
+      if (T.startDate && T.endDate && T.endDate < T.startDate){ err.textContent = 'The end date is before the start date.'; fE.focus(); return; }
+    }
     T.owners = PEOPLE.filter(p => selOwners.includes(p));
-    if (!T.destinations.length){ err.textContent = 'Add at least one location so the trip shows up on the map.'; $('#addDest', stage).focus(); return; }
-    if (T.startDate && T.endDate && T.endDate < T.startDate){ err.textContent = 'The end date is before the start date.'; $('#fEnd', stage).focus(); return; }
     btn.disabled = true;
     try {
       const uploaded = [];
@@ -1673,7 +1794,7 @@ function viewForm(id, stage){
       formDirty = false;
       pending.length = 0;
       lsSet('tripatlas.lastOwners', JSON.stringify(T.owners));
-      toast(existing ? 'Trip updated' : 'Trip saved');
+      toast(home ? (existing ? 'Place updated' : 'Place saved') : (existing ? 'Trip updated' : 'Trip saved'));
       go('trip-' + T.id);
     } catch(ex){
       btn.disabled = false; prog.textContent = '';
@@ -1708,8 +1829,8 @@ function openPicker(current, onDone){
     <div class="mh"><h2 id="pkTitle">${current ? 'Change location' : 'Add a location'}</h2><button class="btn iconbtn ghost" data-x aria-label="Close">✕</button></div>
     <div class="picker">
       <div class="side">
-        <div class="search" style="margin:0">${ICON.search}<label class="sr-only" for="pkQ">Search a city, country or US state</label><input id="pkQ" type="search" placeholder="Search a city, country or state…" autocomplete="off"></div>
-        <ul class="results" id="pkRes"></ul>
+        <div class="pksearch"><div class="search" style="margin:0">${ICON.search}<label class="sr-only" for="pkQ">Search a city, country or US state</label><input id="pkQ" type="search" placeholder="Search a city, country or state…" autocomplete="off"></div>
+        <ul class="results" id="pkRes" role="listbox" aria-label="Matching places" hidden></ul></div>
         <p class="sub" style="margin:0">Or tap the map to drop a pin anywhere — a park, a beach, a trailhead.</p>
         <div class="field"><label for="pkName">Name this stop</label><input type="text" id="pkName" placeholder="e.g. Zion National Park" maxlength="80"></div>
         <div class="picked" id="pkInfo">No location picked yet.</div>
@@ -1732,28 +1853,40 @@ function openPicker(current, onDone){
   // map
   const wrap = $('#pkMap', m);
   const W = wrap.clientWidth, H = wrap.clientHeight;
-  const proj = d3.geoMercator().fitExtent([[10, 10], [W - 10, H - 10]], { type:'MultiPoint', coordinates:[[-170, -56], [190, 74]] }).rotate([-10, 0]);
-  proj.fitExtent([[10, 10], [W - 10, H - 10]], { type:'MultiPoint', coordinates:[[-170, -56], [190, 74]] });
+  // Whole world, split in the Pacific (between Alaska and Russia). The map can be panned
+  // anywhere within the world and zoomed far in; on a tall phone screen it starts zoomed so
+  // the map fills the height, centered on the last place you picked.
+  const C0 = 11, WORLD = { type:'MultiPoint', coordinates:[[C0 - 179.9, -58], [C0 + 179.9, 80]] };
+  const proj = d3.geoMercator().rotate([-C0, 0]).fitWidth(W, WORLD);
   const path = d3.geoPath(proj);
+  const [[wx0, wy0], [wx1, wy1]] = path.bounds(WORLD);
   const svg = d3.select(wrap).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('aria-label', 'Map — tap to place a pin');
   const g = svg.append('g');
   const cPaths = g.append('g').selectAll('path').data(G.countries).join('path').attr('d', path).attr('class', 'country');
   const sPaths = g.append('g').selectAll('path').data(G.states).join('path').attr('d', path).attr('class', 'state').style('pointer-events', 'none');
   const pin = g.append('g').attr('class', 'pin').attr('display', 'none'); pin.append('circle').attr('r', 8);
   let k = 1;
-  const zoom = d3.zoom().scaleExtent([1, 200]).clickDistance(6).translateExtent([[-W*0.2, -H*0.2], [W*1.2, H*1.2]])
+  const zoom = d3.zoom().scaleExtent([1, 400]).clickDistance(8).translateExtent([[wx0, wy0], [wx1, wy1]])
     .on('zoom', ev => { k = ev.transform.k; g.attr('transform', ev.transform); placePin(); });
   svg.call(zoom).on('dblclick.zoom', null);
   const ctl = d3.select(wrap).append('div').attr('class', 'mapctl');
   ctl.append('button').attr('class', 'btn iconbtn').attr('type', 'button').attr('aria-label', 'Zoom in').text('+').on('click', () => svg.transition().duration(250).call(zoom.scaleBy, 2));
   ctl.append('button').attr('class', 'btn iconbtn').attr('type', 'button').attr('aria-label', 'Zoom out').text('−').on('click', () => svg.transition().duration(250).call(zoom.scaleBy, 0.5));
+  // smallest zoom at which the map fills the box's height (portrait phones)
+  const fillK = Math.max(1, H / (wy1 - wy0));
+  function startView(){
+    let c = [-40, 35];
+    try { const v = JSON.parse(lsGet('tripatlas.lastPick') || 'null'); if (Array.isArray(v) && v.length === 2) c = v; } catch(e){}
+    const [x, y] = proj(c);
+    svg.call(zoom.transform, d3.zoomIdentity.translate(W/2, H/2).scale(fillK).translate(-x, -y));
+  }
   function placePin(){
     if (!sel){ pin.attr('display', 'none'); return; }
     const xy = proj([sel.lon, sel.lat]); pin.attr('display', null).attr('transform', `translate(${xy}) scale(${1/k})`);
   }
   function flyTo(geo, maxK = 60){
     const [[x0, y0], [x1, y1]] = path.bounds(geo);
-    const kk = Math.max(1, Math.min(maxK, 0.8 / Math.max((x1 - x0) / W, (y1 - y0) / H)));
+    const kk = Math.max(fillK, Math.min(maxK, 0.8 / Math.max((x1 - x0) / W, (y1 - y0) / H, 1e-9)));
     const t = d3.zoomIdentity.translate(W/2, H/2).scale(kk).translate(-(x0 + x1)/2, -(y0 + y1)/2);
     svg.transition().duration(reduceMotion ? 0 : 600).call(zoom.transform, t);
   }
@@ -1778,13 +1911,16 @@ function openPicker(current, onDone){
     const ll = proj.invert([x, y]); if (!ll) return;
     nameTouched = nameTouched && !!nameIn.value.trim();
     setPoint(ll[0], ll[1], null);
-    if (!nameIn.value.trim()) nameIn.focus();
+    lsSet('tripatlas.lastPick', JSON.stringify([ll[0], ll[1]]));
+    // on a phone, don't pop the keyboard up over the map after every tap
+    if (!nameIn.value.trim() && !matchMedia('(pointer:coarse)').matches) nameIn.focus();
   });
   // search: cities, countries, states
   let cities = null; loadCities().then(c => { cities = c; if (q.value) search(); }).catch(() => {});
   const search = () => {
     const term = slug(q.value);
-    if (!term){ res.innerHTML = ''; return; }
+    if (!term){ res.innerHTML = ''; res.hidden = true; return; }
+    res.hidden = false;
     const out = [];
     for (const f of G.countries) if (slug(f.name).startsWith(term)) out.push({ kind:'country', label:f.name, sub:'Country', f });
     for (const s of G.states) if (slug(s.name).startsWith(term)) out.push({ kind:'state', label:s.name, sub:'US state', f:s });
@@ -1795,8 +1931,8 @@ function openPicker(current, onDone){
     res.innerHTML = out.slice(0, 16).map((o, i) => `<li><button type="button" data-i="${i}" ${o.kind === 'wait' ? 'disabled' : ''}>${esc(o.label)}<small>${esc(o.sub)}</small></button></li>`).join('') || '<li class="sub" style="padding:8px">No matches. Tap the map instead.</li>';
     res.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => {
       const o = out[+b.dataset.i];
-      res.querySelectorAll('button').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
-      if (o.kind === 'city'){ nameTouched = false; setPoint(o.c.lon, o.c.lat, o.c.n, 40); }
+      res.hidden = true; q.value = o.label;
+      if (o.kind === 'city'){ nameTouched = false; setPoint(o.c.lon, o.c.lat, o.c.n, 40); lsSet('tripatlas.lastPick', JSON.stringify([o.c.lon, o.c.lat])); }
       else {
         // zoom to the region; user taps the map to place a specific pin, or we use its centre
         flyTo(o.kind === 'country' ? mainGeometry(o.f) : o.f, 40);
@@ -1807,11 +1943,25 @@ function openPicker(current, onDone){
     });
   };
   q.addEventListener('input', debounce(search, 100));
-  q.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const b = res.querySelector('button[data-i]'); if (b) b.click(); } });
+  q.addEventListener('focus', () => { if (q.value.trim() && res.innerHTML) res.hidden = false; });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'Enter'){ e.preventDefault(); const b = res.querySelector('button[data-i]'); if (b) b.click(); }
+    if (e.key === 'Escape' && !res.hidden){ e.stopPropagation(); res.hidden = true; } // close the list, not the dialog
+    if (e.key === 'ArrowDown' && !res.hidden){ e.preventDefault(); res.querySelector('button[data-i]')?.focus(); }
+  });
+  res.addEventListener('keydown', e => {
+    const bs = [...res.querySelectorAll('button[data-i]')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown'){ e.preventDefault(); bs[Math.min(i + 1, bs.length - 1)]?.focus(); }
+    if (e.key === 'ArrowUp'){ e.preventDefault(); i <= 0 ? q.focus() : bs[i - 1].focus(); }
+    if (e.key === 'Escape'){ e.stopPropagation(); res.hidden = true; q.focus(); }
+  });
+  // tapping anywhere outside the search box closes the list
+  m.addEventListener('pointerdown', e => { if (!e.target.closest('.pksearch')) res.hidden = true; });
   ok.onclick = () => { if (!sel) return; sel.name = nameIn.value.trim(); onDone(sel); close(); };
   // starting view
   if (sel){ placePin(); refresh(); flyTo({ type:'Feature', geometry:{ type:'Point', coordinates:[sel.lon, sel.lat] } }, 30); }
-  else if (near){ const f = G.byKey.get(near.country); if (f) flyTo(mainGeometry(f), 20); }
+  else if (near){ const f = G.byKey.get(near.country); if (f) flyTo(mainGeometry(f), 20); else startView(); }
+  else startView();
   setTimeout(() => q.focus(), 30);
 }
 

@@ -1,6 +1,6 @@
 // Trip Atlas service worker: makes the app load offline and install to the home screen.
 // Bump VERSION whenever you change files so visitors get the update.
-const VERSION = 'trip-atlas-v4';
+const VERSION = 'trip-atlas-v6';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'd3.min.js', 'topojson-client.min.js',

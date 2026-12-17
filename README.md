@@ -16,6 +16,10 @@ It's a static site, with no server, no accounts and no build step. Everything yo
   - **Heat map:** the more trips to a state or country, the darker it gets (1 trip is lightest, 5+ is darkest). A key in the corner of every map shows the shades.
   - **Filter:** the **Who went** bar at the top of every page toggles Tommy and Katherine on or off (multi-select). The maps, colors, trip lists and counts all follow it. For example, with only Tommy selected, a trip you took together counts as Tommy's (purple).
   - **Renaming:** to use different names, change `PEOPLE` and the matching keys in `HUES` near the top of the script in `index.html`.
+- **Places you've lived:** add homes with the years you lived there (e.g. Lake Orion, MI 2003–2021, or Chicago, IL 2025–Present): **+ Add → A place I lived**, or **Add a place you've lived** under the trips list on the home page.
+  - A place someone lived always shows at the **darkest shade** in that person's color, the same as 5+ trips.
+  - Homes show as house pins on the maps, are listed under **Lived here** on state and country pages, and sync like trips.
+  - The **Who went** colors still apply: if Katherine has also been to a state where Tommy lived, it shows blue.
 - **Works on phones:** you can add it to your home screen, and it works offline after the first visit.
 - **GitHub sync:** trips and photos are saved automatically to a private GitHub repository and shared between your phones (see below).
 
@@ -97,7 +101,7 @@ python3 -m http.server 8000
 | `states-lite.json` | US state shapes (light, used on the globe) |
 | `states-10m.json` | US state shapes |
 | `meta.json` | Country → continent lookup, country names |
-| `cities.json` | About 19,000 cities for the location search |
+| `cities.json` | About 38,000 places for the location search (every US town, plus cities worldwide over 15,000 people) |
 | `d3.min.js`, `topojson-client.min.js` | Map libraries, bundled so the app works offline |
 | `LICENSE-d3.txt`, `LICENSE-topojson.txt` | Licenses for those libraries |
 
