@@ -66,6 +66,15 @@ Sync runs on its own whenever you open the app, come back to it, or add, edit or
 
 Trips already on a phone are merged in when it connects. If the same trip is edited on both phones, the most recent edit wins.
 
+### Connecting another phone
+
+The app has a built-in step-by-step guide: tap **How to connect another phone** at the bottom of the home page, or the cloud icon → **Connect another phone**. In short:
+
+1. On a phone that's already connected: cloud icon → **Connect another phone** → **Copy connection code**. Send the code to the new phone privately (AirDrop, or a text to yourself), and delete the message afterwards, because it contains the token.
+2. On the new phone: open the app's address in Safari, then **Share → Add to Home Screen**.
+3. Open Trip Atlas **from the Home Screen icon**. On iPhone the Home Screen app keeps its own data, separate from Safari, so connect inside it.
+4. Tap the cloud icon, paste the code into **Paste connection code**, and tap **Connect**. Everything appears once the dot on the cloud icon turns green.
+
 ### Good to know
 
 - The token is stored only on the phones you enter it on. **Never put it in the app's repository**, which is public. If a phone is lost, delete the token on GitHub (Settings → Developer settings → Fine-grained tokens) and make a new one.

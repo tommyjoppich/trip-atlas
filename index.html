@@ -83,6 +83,20 @@ a{color:var(--accent)}
 #backupBtn[data-state=syncing]::after{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.3}}
 .backupsec summary{list-style:revert}
+.joincard{border:1.5px solid var(--accent);border-radius:14px;padding:14px;background:#f2f8f7}
+.codebox{display:flex;gap:8px}
+.codebox input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 12px;font-size:16px}
+.linkbtn{border:0;background:none;padding:6px 0 0;color:var(--accent);font-weight:600;text-decoration:underline;cursor:pointer;font-size:14px}
+.ordiv{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.ordiv::before,.ordiv::after{content:'';flex:1;border-top:1px solid var(--line)}
+.guide{padding:16px 18px 20px;overflow:auto;display:flex;flex-direction:column;gap:14px;font-size:15px}
+.guide .sech{margin:6px 0 0}
+.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+.steps li::marker{font-weight:700;color:var(--accent)}
+.codeact{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.codeact .url{background:var(--paper-2);padding:6px 10px;border-radius:8px;font-size:13px;word-break:break-all}
+.note{margin-top:8px;padding:10px 12px;border-radius:10px;background:#fff4e5;border:1px solid #f1d3a8;font-size:14px}
+.helpline{margin:18px 0 0}
 .ochip.big{min-height:44px;padding:0 18px;font-size:16px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--paper-2)}
 .seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:600;cursor:pointer;color:var(--ink-2)}
@@ -1064,7 +1078,8 @@ function viewWorld(panel, stage){
     <div class="search">${ICON.search}<label class="sr-only" for="q">Search trips</label><input id="q" type="search" placeholder="Search trips, places, people…" autocomplete="off"></div>
     <div id="listWrap"></div>
     <h3>Places you’ve lived</h3><div id="homesWrap"></div>
-    <h3>Continents</h3><div class="chips" id="contChips"></div>`;
+    <h3>Continents</h3><div class="chips" id="contChips"></div>
+    <p class="helpline"><button type="button" class="linkbtn" data-guide>📱 How to connect another phone</button></p>`;
   const homes = sortHomes(IDX.homes);
   const hw = $('#homesWrap', panel);
   hw.innerHTML = (homes.length ? `<ul class="triplist">${homes.map(homeItemHTML).join('')}</ul>` : '') +
@@ -1968,6 +1983,14 @@ function openPicker(current, onDone){
 /* ---------- backup & restore ---------- */
 function syncSectionHTML(){
   if (!Sync.enabled()) return `
+    <div class="joincard">
+      <b>Already using Trip Atlas on another phone?</b>
+      <p class="sub" style="margin:4px 0 10px">Paste the connection code from that phone (cloud icon → <b>Connect another phone</b> → <b>Copy connection code</b>).</p>
+      <div class="codebox"><label class="sr-only" for="sCode">Connection code</label><input id="sCode" type="text" placeholder="Paste connection code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn primary sm" type="button" id="sUseCode">Connect</button></div>
+      <div class="err" id="sCodeErr" role="alert"></div>
+      <button type="button" class="linkbtn" data-guide>Show me step by step</button>
+    </div>
+    <div class="ordiv"><span>or set up sync for the first time</span></div>
     <p style="margin:0">Save your trips and photos to a <b>private GitHub repository</b>. Everything then syncs automatically: nothing gets lost if a phone does, and Tommy’s and Katherine’s phones share one atlas.</p>
     <details class="howto"><summary>How to set it up (about 5 minutes, easiest on a computer)</summary>
       <ol>
@@ -1994,10 +2017,91 @@ function syncSectionHTML(){
       <div class="sub">Connected to <b>${esc(Sync.cfg.owner)}/${esc(Sync.cfg.repo)}</b>${pending ? ` · ${pending} change${pending === 1 ? '' : 's'} waiting to upload` : ''}</div>
       ${Sync.status === 'error' ? `<div class="err">${esc(Sync.error)}</div>` : ''}</div></div>
     <p class="sub" style="margin:0">Trips and photos sync on their own whenever you open the app or change something. Photos added on the other phone download the first time you view them.</p>
+    <button class="btn" data-guide style="justify-content:flex-start">📱 Connect another phone</button>
     <div class="formactions"><button class="btn primary sm" data-syncnow ${Sync.status === 'syncing' ? 'disabled' : ''}>Sync now</button>
       <button class="btn sm" data-synctoken>Change token</button>
       <button class="btn sm ghost danger" data-syncoff>Disconnect</button></div>`;
 }
+/* ---------- connecting another phone ---------- */
+// A connection code bundles username, repository and token so a new phone can connect with one paste.
+function makeConnCode(){ return 'TRIPATLAS-' + textToB64(JSON.stringify({ o:Sync.cfg.owner, r:Sync.cfg.repo, t:Sync.cfg.token })); }
+function readConnCode(str){
+  const m = String(str || '').replace(/\s+/g, '').match(/TRIPATLAS-([A-Za-z0-9+/=]+)/);
+  if (!m) return null;
+  try {
+    const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0))));
+    return j && j.o && j.r && j.t ? { owner:j.o, repo:j.r, token:j.t } : null;
+  } catch(e){ return null; }
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; } catch(e){}
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+  ta.remove(); return ok;
+}
+function openGuide(){
+  const here = Sync.enabled();
+  const appUrl = location.origin + location.pathname;
+  const owner = (Sync.cfg && Sync.cfg.owner) || (JSON.parse(lsGet('tripatlas.syncHint') || '{}').owner) || '';
+  const repo = (Sync.cfg && Sync.cfg.repo) || (JSON.parse(lsGet('tripatlas.syncHint') || '{}').repo) || 'trip-atlas-data';
+  const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'gdTitle');
+  m.innerHTML = `<div class="box" style="max-width:600px;height:auto">
+    <div class="mh"><h2 id="gdTitle">Connect another phone</h2><button class="btn iconbtn ghost" data-x aria-label="Close">✕</button></div>
+    <div class="guide">
+      <p style="margin:0">Every connected phone sees the same trips, places you’ve lived and photos. Setting up a new phone takes about 2 minutes.</p>
+
+      <h3 class="sech">On a phone that’s already connected</h3>
+      <ol class="steps">
+        <li><b>Copy the connection code.</b> Tap the cloud icon → <b>Connect another phone</b> → <b>Copy connection code</b>.
+          ${here ? `<div class="codeact"><button class="btn primary sm" id="gdCopyCode">Copy connection code</button><span class="sub" id="gdCopied" aria-live="polite"></span></div>` : `<div class="sub">This phone isn’t connected yet, so do this step on the one that is.</div>`}</li>
+        <li><b>Send it to the new phone privately:</b> AirDrop, a text to yourself, or a note. The code works like a password, so delete the message once the new phone is connected.</li>
+      </ol>
+
+      <h3 class="sech">On the new phone</h3>
+      <ol class="steps" start="3">
+        <li><b>Open the app in Safari</b> (or Chrome on Android) at this address:
+          <div class="codeact"><code class="url">${esc(appUrl)}</code><button class="btn sm" id="gdCopyUrl">Copy link</button></div></li>
+        <li><b>Add it to the Home Screen.</b> iPhone: tap the Share button <span aria-hidden="true">(□↑)</span> → <b>Add to Home Screen</b> → <b>Add</b>. Android: tap ⋮ → <b>Install app</b>.</li>
+        <li><b>Open Trip Atlas from the new Home Screen icon.</b>
+          <div class="note">On iPhone, the Home Screen app keeps its own data, separate from Safari. Do the next step <b>inside the Home Screen app</b>, the one you’ll use from now on.</div></li>
+        <li><b>Tap the cloud icon</b> (top right), paste the code into <b>Paste connection code</b> and tap <b>Connect</b>.</li>
+        <li><b>Wait for the dot on the cloud icon to turn green.</b> All trips and homes appear right away; each trip’s photos download the first time you open it.</li>
+      </ol>
+
+      <details class="howto"><summary>No connected phone nearby?</summary>
+        <p>In the Sync screen on the new phone, use <b>set up sync for the first time</b> and fill in:</p>
+        <ul>
+          <li>GitHub username: <code>${esc(owner || 'your GitHub username')}</code></li>
+          <li>Private repository name: <code>${esc(repo)}</code></li>
+          <li>Access token: the <code>github_pat_…</code> token you made</li>
+        </ul>
+        <p>GitHub only shows a token once. If you no longer have it, <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">make a new fine-grained token</a>: <b>Only select repositories</b> → <code>${esc(repo)}</code>, and <b>Contents: Read and write</b>. Phones already connected keep working with the old one.</p>
+      </details>
+
+      <details class="howto"><summary>Something not working?</summary>
+        <ul>
+          <li><b>Red cloud, “token” message:</b> the token expired or was deleted. Make a new one (link above), then on each phone: cloud icon → <b>Change token</b>.</li>
+          <li><b>“Repository not found”:</b> check the spelling, and that the token was given access to that repository.</li>
+          <li><b>A trip is missing on one phone:</b> make sure the phone it was added on shows a green dot (its changes have uploaded), then on the other phone tap the cloud icon → <b>Sync now</b>.</li>
+          <li><b>Different trips in Safari and the Home Screen app:</b> on iPhone they’re separate. Use the Home Screen app, connected as above.</li>
+        </ul>
+      </details>
+    </div></div>`;
+  document.body.appendChild(m);
+  const close = () => { m.remove(); document.removeEventListener('keydown', onEsc); };
+  const onEsc = e => { if (e.key === 'Escape'){ e.stopImmediatePropagation(); close(); } };
+  document.addEventListener('keydown', onEsc, true);
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-x]')) close(); });
+  $('#gdCopyUrl', m).addEventListener('click', async () => toast(await copyText(appUrl) ? 'Link copied' : 'Couldn’t copy — press and hold the address to copy it'));
+  const cc = $('#gdCopyCode', m);
+  if (cc) cc.addEventListener('click', () => confirmBox('Copy the connection code?', 'It contains your access token: anyone who has it can see and change your trips. Only send it to your own phones, and delete the message afterwards.', 'Copy code', async () => {
+    const ok = await copyText(makeConnCode());
+    $('#gdCopied', m).textContent = ok ? 'Copied ✓ — now send it to the new phone' : 'Couldn’t copy on this browser.';
+  }));
+  $('[data-x]', m).focus();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-guide]')){ e.preventDefault(); openGuide(); } });
 function openBackup(){
   const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'bkTitle');
   const last = +(lsGet('tripatlas.lastBackup') || 0);
@@ -2038,6 +2142,19 @@ function openBackup(){
         } catch(ex){ err.textContent = ex.message || 'Couldn’t connect.'; btn.disabled = false; btn.textContent = 'Connect'; }
       });
     }
+    const useCode = $('#sUseCode', sec);
+    if (useCode){
+      const codeIn = $('#sCode', sec), codeErr = $('#sCodeErr', sec);
+      const connectWithCode = async () => {
+        const c = readConnCode(codeIn.value);
+        if (!c){ codeErr.textContent = codeIn.value.trim() ? 'That doesn’t look like a Trip Atlas connection code. Copy it again from the other phone.' : 'Paste the code first.'; return; }
+        useCode.disabled = true; useCode.textContent = 'Connecting…'; codeErr.textContent = '';
+        try { lsSet('tripatlas.syncHint', JSON.stringify({ owner:c.owner, repo:c.repo })); await Sync.connect(c); toast('Connected — your trips are syncing'); drawSync(); }
+        catch(ex){ codeErr.textContent = ex.message || 'Couldn’t connect.'; useCode.disabled = false; useCode.textContent = 'Connect'; }
+      };
+      useCode.addEventListener('click', connectWithCode);
+      codeIn.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); connectWithCode(); } });
+    }
     sec.querySelector('[data-syncnow]')?.addEventListener('click', () => Sync.run());
     sec.querySelector('[data-syncoff]')?.addEventListener('click', () => confirmBox('Disconnect GitHub sync?', 'Trips stay on this phone and in the repository, but they’ll stop syncing until you connect again.', 'Disconnect', async () => { await Sync.disconnect(); drawSync(); }));
     sec.querySelector('[data-synctoken]')?.addEventListener('click', async () => { const c = Sync.cfg; await Sync.disconnect(); lsSet('tripatlas.syncHint', JSON.stringify({ owner:c.owner, repo:c.repo })); drawSync(); $('#sToken', m)?.focus(); });
@@ -2075,7 +2192,8 @@ function openBackup(){
     catch(ex){ toast(ex && ex.message && ex.message.includes('Trip Atlas') ? ex.message : 'Could not read that backup file'); }
     lbl.textContent = 'Restore from a backup…'; e.target.value = '';
   });
-  ($('#sOwner', m) || $('[data-syncnow]', m) || $('#bkExport', m)).focus({ preventScroll:true });
+  // on phones, don't jump straight into a text field (that pops the keyboard up)
+  (matchMedia('(pointer:coarse)').matches ? $('[data-x]', m) : ($('#sCode', m) || $('[data-syncnow]', m) || $('#bkExport', m))).focus({ preventScroll:true });
 }
 // sync again when the app comes back to the foreground or the phone reconnects
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Sync.schedule(300); });
